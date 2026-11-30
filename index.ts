@@ -60,9 +60,10 @@ async function search(kind: Kind, query: string, ctx: ExtensionContext, signal?:
   if (!output.some(spec.ran)) throw new Error(`Copilot ${model.id} answered without running ${spec.tool.type}; not returning an unsearched answer.`);
 
   const parts = output.filter((o) => o.type === "message").flatMap((o) => o.content ?? []).filter((c: any) => c.type === "output_text");
-  const answer = parts.map((c: any) => c.text).join("\n").trim();
+  const answer = parts.map((c: any) => c.text).join("\n").trim().replace(/https?:\/\/[^\s)\]]+/g, withoutTracking);
   const sources = new Map<string, string>();
-  for (const c of parts) for (const a of c.annotations ?? []) if (a.url) sources.set(withoutTracking(a.url), a.title || a.url);
+  // Grok titles a citation with its number; a number says nothing, so show the URL instead.
+  for (const c of parts) for (const a of c.annotations ?? []) if (a.url) sources.set(withoutTracking(a.url), /^\d+$/.test(a.title ?? "") || !a.title ? withoutTracking(a.url) : a.title);
   return { model: model.id, answer, sources: [...sources].map(([url, title]) => ({ url, title })) };
 }
 
@@ -89,7 +90,7 @@ function register(pi: ExtensionAPI, kind: Kind, name: string, label: string, des
     }),
     async execute(_id, params, signal, _onUpdate, ctx) {
       const found = await search(kind, params.query, ctx, signal);
-      const list = found.sources.map((s, i) => `${i + 1}. ${s.title} — ${s.url}`).join("\n");
+      const list = found.sources.map((s, i) => `${i + 1}. ${s.title === s.url ? s.url : `${s.title} — ${s.url}`}`).join("\n");
       const text = `${found.answer || "(no answer text)"}\n\nSources (${found.model}):\n${list || "(none cited)"}`;
       const cut = truncateHead(text, { maxLines: DEFAULT_MAX_LINES, maxBytes: DEFAULT_MAX_BYTES });
       return {
