@@ -1,0 +1,13 @@
+{
+  "name": "pi-ghcp-search",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web and X search for Pi through your GitHub Copilot subscription: no extra API keys.",
+  "keywords": ["pi-package"],
+  "license": "MIT",
+  "type": "module",
+  "pi": {
+    "extensions": ["./index.ts"],
+    "changelogPath": ""
+  }
+}

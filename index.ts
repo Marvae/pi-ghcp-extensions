@@ -1,0 +1,110 @@
+/**
+ * Web and X search through GitHub Copilot, for Pi.
+ *
+ * Both tools ask a Copilot model to search with its hosted tool (`web_search`,
+ * or Grok's `x_search`) and answer with citations. Pi resolves the Copilot
+ * credential (refreshed token, the account's own endpoint, Copilot headers),
+ * so this file only builds the request and checks that the search really ran.
+ */
+import {
+  DEFAULT_MAX_BYTES,
+  DEFAULT_MAX_LINES,
+  type ExtensionAPI,
+  type ExtensionContext,
+  truncateHead,
+} from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+
+const PROVIDER = "github-copilot";
+const TIMEOUT_MS = 120_000;
+
+/** Each tool's hosted search, the models tried in order, and how to tell the search ran. */
+const SEARCHES = {
+  web: {
+    tool: { type: "web_search" },
+    models: ["gpt-5.6-luna", "gpt-5.6-sol", "grok-4.6"],
+    // A completed `web_search_call` item.
+    ran: (item: any) => item?.type === "web_search_call" && item.status === "completed",
+  },
+  x: {
+    tool: { type: "x_search", enable_image_understanding: true, enable_video_understanding: true },
+    models: ["grok-4.6", "grok-4.7"],
+    // Server-side X operations surface as `custom_tool_call` items: x_keyword_search, x_thread_fetch, view_x_video…
+    ran: (item: any) => item?.type === "custom_tool_call" && /^(x_|view_x_)/.test(item.name ?? ""),
+  },
+} as const;
+
+type Kind = keyof typeof SEARCHES;
+
+async function search(kind: Kind, query: string, ctx: ExtensionContext, signal?: AbortSignal) {
+  const spec = SEARCHES[kind];
+  const models = ctx.modelRegistry.getAll().filter((m) => m.provider === PROVIDER);
+  const model = spec.models.map((id) => models.find((m) => m.id === id)).find(Boolean);
+  if (!model) throw new Error(`No Copilot model for ${kind} search (tried ${spec.models.join(", ")}). Run /login github-copilot.`);
+
+  const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
+  if (!auth.ok || !auth.apiKey) throw new Error(`GitHub Copilot is not logged in: ${auth.ok ? "no token" : auth.error}`);
+
+  const response = await fetch(`${(auth.baseUrl ?? model.baseUrl).replace(/\/+$/, "")}/responses`, {
+    method: "POST",
+    headers: { ...auth.headers, Authorization: `Bearer ${auth.apiKey}`, "Content-Type": "application/json" },
+    // `required`: the model must search before it answers, however easy the question looks.
+    body: JSON.stringify({ model: model.id, input: query, tools: [spec.tool], tool_choice: "required", stream: false, store: false }),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`Copilot ${model.id} answered ${response.status}: ${(await response.text()).slice(0, 500)}`);
+
+  const body: any = await response.json();
+  const output: any[] = Array.isArray(body.output) ? body.output : [];
+  if (body.status !== "completed") throw new Error(`Copilot ${model.id} search ended ${body.status}: ${JSON.stringify(body.error ?? body.incomplete_details ?? {})}`);
+  if (!output.some(spec.ran)) throw new Error(`Copilot ${model.id} answered without running ${spec.tool.type}; not returning an unsearched answer.`);
+
+  const parts = output.filter((o) => o.type === "message").flatMap((o) => o.content ?? []).filter((c: any) => c.type === "output_text");
+  const answer = parts.map((c: any) => c.text).join("\n").trim();
+  const sources = new Map<string, string>();
+  for (const c of parts) for (const a of c.annotations ?? []) if (a.url) sources.set(withoutTracking(a.url), a.title || a.url);
+  return { model: model.id, answer, sources: [...sources].map(([url, title]) => ({ url, title })) };
+}
+
+/** The URL without the `utm_source=openai` GPT adds to every citation. */
+function withoutTracking(url: string): string {
+  try {
+    const u = new URL(url);
+    u.searchParams.delete("utm_source");
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
+function register(pi: ExtensionAPI, kind: Kind, name: string, label: string, description: string, guideline: string) {
+  pi.registerTool({
+    name,
+    label,
+    description,
+    promptSnippet: description,
+    promptGuidelines: [guideline],
+    parameters: Type.Object({
+      query: Type.String({ description: "What to find, in plain words; include URLs, accounts, or dates that narrow it" }),
+    }),
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      const found = await search(kind, params.query, ctx, signal);
+      const list = found.sources.map((s, i) => `${i + 1}. ${s.title} — ${s.url}`).join("\n");
+      const text = `${found.answer || "(no answer text)"}\n\nSources (${found.model}):\n${list || "(none cited)"}`;
+      const cut = truncateHead(text, { maxLines: DEFAULT_MAX_LINES, maxBytes: DEFAULT_MAX_BYTES });
+      return {
+        content: [{ type: "text", text: cut.truncated ? `${cut.content}\n\n[truncated]` : cut.content }],
+        details: { model: found.model, sources: found.sources },
+      };
+    },
+  });
+}
+
+export default function (pi: ExtensionAPI) {
+  register(pi, "web", "web_search", "Web search",
+    "Search the public web through GitHub Copilot; returns an answer with source URLs",
+    "Use web_search for current facts, docs, releases, and anything after your training data; send only a public query, never secrets or private code.");
+  register(pi, "x", "x_search", "X search",
+    "Search X (Twitter) through GitHub Copilot's Grok, or read a post, its thread, and its images or video from an x.com URL",
+    "Use x_search for X/Twitter posts and threads, and pass the original x.com URL to read a specific post; send only a public query.");
+}
