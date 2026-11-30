@@ -18,6 +18,12 @@ import { Type } from "typebox";
 const PROVIDER = "github-copilot";
 const TIMEOUT_MS = 120_000;
 
+// Without it an answer runs to thousands of characters with code samples; with it,
+// measured: half the time and a third of the length, the same sources.
+const INSTRUCTIONS =
+  "Answer from the search results only, concisely: at most 8 short bullets or 150 words, " +
+  "no code samples unless the question asks for code. Cite sources inline. Say so when the results don't answer it.";
+
 /** Each tool's hosted search, the models tried in order, and how to tell the search ran. */
 const SEARCHES = {
   web: {
@@ -49,7 +55,10 @@ async function search(kind: Kind, query: string, ctx: ExtensionContext, signal?:
     method: "POST",
     headers: { ...auth.headers, Authorization: `Bearer ${auth.apiKey}`, "Content-Type": "application/json" },
     // `required`: the model must search before it answers, however easy the question looks.
-    body: JSON.stringify({ model: model.id, input: query, tools: [spec.tool], tool_choice: "required", stream: false, store: false }),
+    body: JSON.stringify({
+      model: model.id, instructions: INSTRUCTIONS, input: query,
+      tools: [spec.tool], tool_choice: "required", stream: false, store: false,
+    }),
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Copilot ${model.id} answered ${response.status}: ${(await response.text()).slice(0, 500)}`);
@@ -63,15 +72,38 @@ async function search(kind: Kind, query: string, ctx: ExtensionContext, signal?:
   const answer = parts.map((c: any) => c.text).join("\n").trim().replace(/https?:\/\/[^\s)\]]+/g, withoutTracking);
   const sources = new Map<string, string>();
   // Grok titles a citation with its number; a number says nothing, so show the URL instead.
-  for (const c of parts) for (const a of c.annotations ?? []) if (a.url) sources.set(withoutTracking(a.url), /^\d+$/.test(a.title ?? "") || !a.title ? withoutTracking(a.url) : a.title);
-  return { model: model.id, answer, sources: [...sources].map(([url, title]) => ({ url, title })) };
+  for (const c of parts) for (const a of c.annotations ?? []) {
+    if (!a.url) continue;
+    const url = withoutTracking(a.url);
+    sources.set(url, !a.title || /^\d+$/.test(a.title) ? url : a.title);
+  }
+  return { model: model.id, answer, sources: [...sources].map(([url, title]) => ({ url, title })), usage: usageOf(body.usage, model) };
 }
 
-/** The URL without the `utm_source=openai` GPT adds to every citation. */
+/** The response's tokens as Pi counts them, priced at the model's rates (dollars per million tokens). */
+function usageOf(usage: any, model: any) {
+  const cached = usage?.input_tokens_details?.cached_tokens ?? 0;
+  const input = Math.max(0, (usage?.input_tokens ?? 0) - cached);
+  const output = usage?.output_tokens ?? 0;
+  const rate = model.cost ?? {};
+  const cost = {
+    input: (input * (rate.input ?? 0)) / 1e6,
+    output: (output * (rate.output ?? 0)) / 1e6,
+    cacheRead: (cached * (rate.cacheRead ?? 0)) / 1e6,
+    cacheWrite: 0,
+    total: 0,
+  };
+  cost.total = cost.input + cost.output + cost.cacheRead;
+  return { input, output, cacheRead: cached, cacheWrite: 0, totalTokens: input + output + cached, cost };
+}
+
+/** The URL without tracking parameters: GPT adds `utm_source=openai`, and some sites add their own. */
 function withoutTracking(url: string): string {
   try {
     const u = new URL(url);
-    u.searchParams.delete("utm_source");
+    for (const key of [...u.searchParams.keys()]) {
+      if (/^(utm_.*|trk|fbclid|gclid|mc_eid|ref_src)$/i.test(key)) u.searchParams.delete(key);
+    }
     return u.toString();
   } catch {
     return url;
@@ -86,7 +118,7 @@ function register(pi: ExtensionAPI, kind: Kind, name: string, label: string, des
     promptSnippet: description,
     promptGuidelines: [guideline],
     parameters: Type.Object({
-      query: Type.String({ description: "What to find, in plain words; include URLs, accounts, or dates that narrow it" }),
+      query: Type.String({ description: "What to find, in plain words; include sites, accounts, or dates that narrow it" }),
     }),
     async execute(_id, params, signal, _onUpdate, ctx) {
       const found = await search(kind, params.query, ctx, signal);
@@ -96,6 +128,7 @@ function register(pi: ExtensionAPI, kind: Kind, name: string, label: string, des
       return {
         content: [{ type: "text", text: cut.truncated ? `${cut.content}\n\n[truncated]` : cut.content }],
         details: { model: found.model, sources: found.sources },
+        usage: found.usage,
       };
     },
   });
@@ -103,9 +136,9 @@ function register(pi: ExtensionAPI, kind: Kind, name: string, label: string, des
 
 export default function (pi: ExtensionAPI) {
   register(pi, "web", "web_search", "Web search",
-    "Search the public web through GitHub Copilot; returns an answer with source URLs",
+    "Search the public web through GitHub Copilot; returns a concise answer with source URLs",
     "Use web_search for current facts, docs, releases, and anything after your training data; send only a public query, never secrets or private code.");
   register(pi, "x", "x_search", "X search",
     "Search X (Twitter) through GitHub Copilot's Grok, or read a post, its thread, and its images or video from an x.com URL",
-    "Use x_search for X/Twitter posts and threads, and pass the original x.com URL to read a specific post; send only a public query.");
+    "Use x_search for X/Twitter posts and threads, and pass the original x.com URL to read a specific post; send only a public query. Each x_search costs about ten web searches.");
 }
