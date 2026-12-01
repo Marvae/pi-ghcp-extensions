@@ -50,17 +50,36 @@ To use others, list them in `~/.pi/agent/ghcp-search.json`. Either key can be le
 The file is read on every search, so changes apply without `/reload`. A model must be enabled for your Copilot plan.
 
 <details>
-<summary>Models that can search, and what a search costs</summary>
+<summary>Models that can search: cost, time, and accuracy</summary>
 
-| Models | Tools | Cost per search |
+`web_search`, cheapest first:
+
+| Model | Cost per search | Time | Right answers |
+| --- | --- | --- | --- |
+| `gpt-5.4-nano` | $0 (no price listed) | 6.5 s | 3/3 |
+| `mai-code-2-flash` | under $0.001 | 10.0 s | 2/3 |
+| `gpt-6-luna` | under $0.001 | 4.4 s | 3/3 |
+| `gpt-5.6-luna` | $0.001 | 4.2 s | 3/3 |
+| `mai-code-2` | $0.006 | 11.4 s | 2/3 |
+| `gpt-6.1-terra` | $0.008 | 6.7 s | 3/3 |
+| `gpt-6.1-sol` | $0.013 | 6.7 s | 3/3 |
+| `gpt-6-sol` | $0.013 | 3.5 s | 3/3 |
+| `gpt-5.3-codex` | $0.013 | 7.3 s | 3/3 |
+| `gpt-6.2-sol` | $0.016 | 6.1 s | 3/3 |
+| `gpt-5.6-sol` | $0.027 | 4.6 s | 2/3 |
+| `grok-4.6` (retires 2026-12-14) | $0.035 | 14.7 s | 3/3 |
+| `grok-4.7` | $0.040 | 5.7 s | 3/3 |
+| `gpt-6.2-astra` | $0.041 | 6.1 s | 3/3 |
+| `gpt-6-astra` | $0.078 | 4.9 s | 3/3 |
+
+`x_search` (Grok only):
+
+| Model | Cost per search | Time |
 | --- | --- | --- |
-| `gpt-5.4-nano` | web | $0 (no price listed) |
-| `gpt-6-luna`, `mai-code-2-flash`, `gpt-5.6-luna` | web | under $0.002 |
-| `mai-code-2`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6.1-sol`, `gpt-5.3-codex`, `gpt-6.2-sol` | web | $0.01 to $0.02 |
-| `gpt-5.6-sol`, `gpt-6.2-astra`, `gpt-6-astra` | web | $0.03 to $0.08 |
-| `grok-4.7` | web, X | $0.03 to $0.04 |
+| `grok-4.7` | $0.025 | 12.3 s |
+| `grok-4.6` (retires 2026-12-14) | $0.027 | 32.2 s |
 
-Measured on 2026-12-01 with Copilot's listed prices. In a three-question check, the MAI models and `gpt-5.6-sol` answered one question from an outdated page; the others got all three right.
+One run on 2026-12-01 with Copilot's listed prices, three web questions with known answers; times vary from run to run. The wrong answers came from outdated pages.
 
 </details>
 
