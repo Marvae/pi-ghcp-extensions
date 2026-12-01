@@ -7,15 +7,27 @@ Web and X search for [Pi](https://pi.dev) through your GitHub Copilot subscripti
 
 Both work whatever model the session uses. Pi supplies the Copilot credential: the refreshed token, the account's own endpoint (individual, business, or enterprise), and Copilot's headers. Each call forces a search and fails rather than return an answer the model wrote without searching.
 
-## Use
+## Install
 
-Log in once with `/login github-copilot`, then load the package:
+Log in once with `/login github-copilot`, then install the package:
 
 ```bash
-pi -e /path/to/pi-ghcp-search          # one session
+pi install git:github.com/Marvae/pi-ghcp-search
 ```
 
-or add the directory to `packages` in `~/.pi/agent/settings.json`.
+Or try it for a single session without adding it to settings:
+
+```bash
+pi -e git:github.com/Marvae/pi-ghcp-search
+```
+
+Update later with:
+
+```bash
+pi update --extensions
+```
+
+## Notes
 
 The models tried are at the top of `index.ts`: `gpt-5.6-luna`, `gpt-5.6-sol`, `grok-4.6` for the web; `grok-4.6`, `grok-4.7` for X. Each search counts as Copilot usage.
 
