@@ -27,9 +27,25 @@ Update later with:
 pi update --extensions
 ```
 
-## Notes
+## Choose the models
 
-The models tried are at the top of `index.ts`: `gpt-5.6-luna`, `gpt-5.6-sol`, `grok-4.6` for the web; `grok-4.6`, `grok-4.7` for X. Each search counts as Copilot usage.
+Each tool tries Copilot models in order and uses the first one Pi knows:
+
+| Tool | Default order |
+| --- | --- |
+| `web_search` | `gpt-5.6-luna`, `gpt-5.6-sol`, `grok-4.6` |
+| `x_search` | `grok-4.6`, `grok-4.7` |
+
+To use others, list them in `~/.pi/agent/ghcp-search.json`. Either key can be left out to keep its defaults:
+
+```json
+{
+  "webModels": ["gpt-6-luna", "grok-4.7"],
+  "xModels": ["grok-4.7"]
+}
+```
+
+The file is read on every search, so changes apply without `/reload`.
 
 ## Caveats
 

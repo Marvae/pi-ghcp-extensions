@@ -6,16 +6,20 @@
  * credential (refreshed token, the account's own endpoint, Copilot headers),
  * so this file only builds the request and checks that the search really ran.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   DEFAULT_MAX_BYTES,
   DEFAULT_MAX_LINES,
   type ExtensionAPI,
   type ExtensionContext,
+  getAgentDir,
   truncateHead,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 const PROVIDER = "github-copilot";
+const CONFIG_FILE = "ghcp-search.json";
 const TIMEOUT_MS = 120_000;
 
 // Without it an answer runs to thousands of characters with code samples; with it,
@@ -24,17 +28,19 @@ const INSTRUCTIONS =
   "Answer from the search results only, concisely: at most 8 short bullets or 150 words, " +
   "no code samples unless the question asks for code. Cite sources inline. Say so when the results don't answer it.";
 
-/** Each tool's hosted search, the models tried in order, and how to tell the search ran. */
+/** Each tool's hosted search, its default models in the order tried, its config key, and how to tell the search ran. */
 const SEARCHES = {
   web: {
     tool: { type: "web_search" },
     models: ["gpt-5.6-luna", "gpt-5.6-sol", "grok-4.6"],
+    configKey: "webModels",
     // A completed `web_search_call` item.
     ran: (item: any) => item?.type === "web_search_call" && item.status === "completed",
   },
   x: {
     tool: { type: "x_search", enable_image_understanding: true, enable_video_understanding: true },
     models: ["grok-4.6", "grok-4.7"],
+    configKey: "xModels",
     // Server-side X operations surface as `custom_tool_call` items: x_keyword_search, x_thread_fetch, view_x_video…
     ran: (item: any) => item?.type === "custom_tool_call" && /^(x_|view_x_)/.test(item.name ?? ""),
   },
@@ -42,11 +48,39 @@ const SEARCHES = {
 
 type Kind = keyof typeof SEARCHES;
 
+/**
+ * The models to try for a search, in order: the list in ~/.pi/agent/ghcp-search.json when it sets one
+ * (read on every call, so an edit applies without /reload), else the defaults above.
+ */
+function modelsFor(kind: Kind): readonly string[] {
+  const spec = SEARCHES[kind];
+  const path = join(getAgentDir(), CONFIG_FILE);
+  if (!existsSync(path)) return spec.models;
+  let config: any;
+  try {
+    config = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new Error(`${path} is not valid JSON: ${(error as Error).message}`);
+  }
+  const models = config?.[spec.configKey];
+  if (models === undefined) return spec.models;
+  if (!Array.isArray(models) || models.length === 0 || !models.every((id) => typeof id === "string" && id.trim())) {
+    throw new Error(`"${spec.configKey}" in ${path} must be a non-empty list of Copilot model IDs.`);
+  }
+  return models.map((id: string) => id.trim());
+}
+
 async function search(kind: Kind, query: string, ctx: ExtensionContext, signal?: AbortSignal) {
   const spec = SEARCHES[kind];
+  const tried = modelsFor(kind);
   const models = ctx.modelRegistry.getAll().filter((m) => m.provider === PROVIDER);
-  const model = spec.models.map((id) => models.find((m) => m.id === id)).find(Boolean);
-  if (!model) throw new Error(`No Copilot model for ${kind} search (tried ${spec.models.join(", ")}). Run /login github-copilot.`);
+  const model = tried.map((id) => models.find((m) => m.id === id)).find(Boolean);
+  if (!model) {
+    throw new Error(
+      `No Copilot model for ${kind} search (tried ${tried.join(", ")}). ` +
+        `Run /login github-copilot, or set "${spec.configKey}" in ${join(getAgentDir(), CONFIG_FILE)}.`,
+    );
+  }
 
   const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
   if (!auth.ok || !auth.apiKey) throw new Error(`GitHub Copilot is not logged in: ${auth.ok ? "no token" : auth.error}`);
