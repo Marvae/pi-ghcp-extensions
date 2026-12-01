@@ -1,7 +1,7 @@
 {
   "name": "pi-ghcp-search",
-  "version": "0.1.0",
-  "description": "Web and X search for Pi through your GitHub Copilot subscription \u2014 no extra API keys.",
+  "version": "0.2.0",
+  "description": "Web and X search for Pi through your GitHub Copilot subscription — no extra API keys.",
   "keywords": [
     "pi-package",
     "pi-coding-agent",
@@ -18,7 +18,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Marvae/pi-ghcp-search.git"
+    "url": "git+https://github.com/Marvae/pi-ghcp-search.git"
   },
   "homepage": "https://github.com/Marvae/pi-ghcp-search#readme",
   "bugs": {
