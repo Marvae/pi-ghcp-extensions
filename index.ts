@@ -171,8 +171,8 @@ function register(pi: ExtensionAPI, kind: Kind, name: string, label: string, des
 export default function (pi: ExtensionAPI) {
   register(pi, "web", "web_search", "Web search",
     "Search the public web through GitHub Copilot; returns a concise answer with source URLs",
-    "Use web_search for current facts, docs, releases, and anything after your training data; send only a public query, never secrets or private code.");
+    "Use web_search for current facts, docs, releases, and anything after your training data.");
   register(pi, "x", "x_search", "X search",
     "Search X (Twitter) through GitHub Copilot's Grok, or read a post, its thread, and its images or video from an x.com URL",
-    "Use x_search for X/Twitter posts and threads, and pass the original x.com URL to read a specific post; send only a public query. Each x_search costs about ten web searches.");
+    "Use x_search for X/Twitter posts and threads, and pass the original x.com URL to read a specific post.");
 }
