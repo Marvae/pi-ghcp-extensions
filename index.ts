@@ -32,14 +32,14 @@ const INSTRUCTIONS =
 const SEARCHES = {
   web: {
     tool: { type: "web_search" },
-    models: ["gpt-5.6-luna", "gpt-5.6-sol", "grok-4.6"],
+    models: ["gpt-6-luna", "gpt-5.4-nano", "grok-4.7"],
     configKey: "webModels",
     // A completed `web_search_call` item.
     ran: (item: any) => item?.type === "web_search_call" && item.status === "completed",
   },
   x: {
     tool: { type: "x_search", enable_image_understanding: true, enable_video_understanding: true },
-    models: ["grok-4.6", "grok-4.7"],
+    models: ["grok-4.7"],
     configKey: "xModels",
     // Server-side X operations surface as `custom_tool_call` items: x_keyword_search, x_thread_fetch, view_x_video…
     ran: (item: any) => item?.type === "custom_tool_call" && /^(x_|view_x_)/.test(item.name ?? ""),

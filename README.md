@@ -33,19 +33,34 @@ Each tool tries Copilot models in order and uses the first one Pi knows:
 
 | Tool | Default order |
 | --- | --- |
-| `web_search` | `gpt-5.6-luna`, `gpt-5.6-sol`, `grok-4.6` |
-| `x_search` | `grok-4.6`, `grok-4.7` |
+| `web_search` | `gpt-6-luna`, `gpt-5.4-nano`, `grok-4.7` |
+| `x_search` | `grok-4.7` |
 
 To use others, list them in `~/.pi/agent/ghcp-search.json`. Either key can be left out to keep its defaults:
 
 ```json
 {
-  "webModels": ["gpt-6-luna", "grok-4.7"],
+  "webModels": ["gpt-6-sol", "gpt-6-luna"],
   "xModels": ["grok-4.7"]
 }
 ```
 
-The file is read on every search, so changes apply without `/reload`.
+The file is read on every search, so changes apply without `/reload`. A model must be enabled for your Copilot plan.
+
+<details>
+<summary>Models that can search, and what a search costs</summary>
+
+| Models | Tools | Cost per search |
+| --- | --- | --- |
+| `gpt-5.4-nano` | web | $0 (no price listed) |
+| `gpt-6-luna`, `mai-code-2-flash`, `gpt-5.6-luna` | web | under $0.002 |
+| `mai-code-2`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6.1-sol`, `gpt-5.3-codex`, `gpt-6.2-sol` | web | $0.01 to $0.02 |
+| `gpt-5.6-sol`, `gpt-6.2-astra`, `gpt-6-astra` | web | $0.03 to $0.08 |
+| `grok-4.7` | web, X | $0.03 to $0.04 |
+
+Measured on 2026-12-01 with Copilot's listed prices. In a three-question check, the MAI models and `gpt-5.6-sol` answered one question from an outdated page; the others got all three right.
+
+</details>
 
 ## Caveats
 
