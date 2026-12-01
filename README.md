@@ -12,13 +12,13 @@ Both work whatever model the session uses. Pi supplies the Copilot credential: t
 Log in once with `/login github-copilot`, then install the package:
 
 ```bash
-pi install git:github.com/Marvae/pi-ghcp-search
+pi install npm:pi-ghcp-search
 ```
 
 Or try it for a single session without adding it to settings:
 
 ```bash
-pi -e git:github.com/Marvae/pi-ghcp-search
+pi -e npm:pi-ghcp-search
 ```
 
 Update later with:
@@ -26,6 +26,8 @@ Update later with:
 ```bash
 pi update --extensions
 ```
+
+To follow the latest `main` instead of npm releases, install `git:github.com/Marvae/pi-ghcp-search`.
 
 ## Choose the models
 
@@ -64,4 +66,4 @@ Measured on 2026-12-01 with Copilot's listed prices. In a three-question check, 
 
 ## Caveats
 
-Copilot's hosted `x_search` is not documented by GitHub and may change. Queries go to GitHub Copilot: send only public text, never secrets or private code.
+Copilot's hosted `x_search` is not documented by GitHub and may change.
