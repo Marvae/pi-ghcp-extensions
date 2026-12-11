@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Type } from "typebox";
+import { type Static, Type } from "typebox";
 
 const MODEL = "gpt-image-2.5-flare";
 const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
@@ -24,7 +24,7 @@ async function request(ctx: ExtensionContext, params: Params, signal?: AbortSign
 	if (!model) throw new Error("GitHub Copilot is not set up. Run /login github-copilot.");
 	const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
 	if (!auth.ok) throw new Error(`GitHub Copilot is not logged in: ${auth.error}`);
-	const base = (auth.baseUrl ?? model.baseUrl).replace(/\/+$/, "");
+	const base = auth.baseUrl ?? model.baseUrl;
 	const headers = { ...auth.headers, Authorization: `Bearer ${auth.apiKey}` };
 	const options = { model: MODEL, prompt: params.prompt, size: params.size ?? "auto", quality: params.quality ?? "auto" };
 
@@ -34,7 +34,7 @@ async function request(ctx: ExtensionContext, params: Params, signal?: AbortSign
 		for (const [key, value] of Object.entries(options)) form.append(key, value);
 		for (const path of params.images) {
 			const file = resolve(ctx.cwd, path);
-			form.append("image[]", new Blob([readFileSync(file)], { type: MIME[extname(file).toLowerCase()] ?? "image/png" }), file);
+			form.append("image[]", new Blob([readFileSync(file)], { type: MIME[extname(file).toLowerCase()] }), file);
 		}
 		response = await fetch(`${base}/v1/images/edits`, { method: "POST", headers, body: form, signal });
 	} else {
@@ -76,7 +76,7 @@ const parameters = Type.Object({
 	size: Type.Optional(Type.Union([Type.Literal("1024x1024"), Type.Literal("1536x1024"), Type.Literal("1024x1536"), Type.Literal("auto")])),
 	quality: Type.Optional(Type.Union([Type.Literal("low"), Type.Literal("medium"), Type.Literal("high"), Type.Literal("auto")])),
 });
-type Params = { prompt: string; images?: string[]; path?: string; size?: string; quality?: string };
+type Params = Static<typeof parameters>;
 
 export default function (pi: ExtensionAPI) {
 	pi.registerTool({
@@ -89,7 +89,7 @@ export default function (pi: ExtensionAPI) {
 			"Use quality low for drafts; higher quality costs more.",
 		],
 		parameters,
-		async execute(_id, params: Params, signal, _onUpdate, ctx) {
+		async execute(_id, params, signal, _onUpdate, ctx) {
 			const body = await request(ctx, params, signal);
 			const data = body.data[0].b64_json;
 			const path = resolve(ctx.cwd, params.path ?? `image-${new Date().toISOString().replace(/[:.]/g, "-")}.png`);
