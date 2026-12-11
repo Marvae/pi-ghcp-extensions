@@ -1,10 +1,11 @@
-# Publishes to npm when a version tag (v1.2.3) is pushed. npm trusts this workflow through
-# trusted publishing (OIDC), so it needs no token and no 2FA prompt.
+# Publishes one package to npm when its tag is pushed: `<directory>-v<version>`, for example
+# `image-limits-v0.1.0` publishes packages/image-limits. npm trusts this workflow through
+# trusted publishing (OIDC), so it needs no token.
 name: Publish to npm
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["*-v*"]
 
 permissions:
   contents: read
@@ -21,15 +22,21 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      - name: Check that the tag matches package.json
+      - name: Find the package and check its version
+        id: package
         run: |
-          version="$(node -p 'require("./package.json").version')"
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version $version"
+          dir="packages/${GITHUB_REF_NAME%-v*}"
+          version="$(node -p "require('./$dir/package.json').version")"
+          if [ "${GITHUB_REF_NAME##*-v}" != "$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match $dir version $version"
             exit 1
           fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - run: npm test
 
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@^11.5.1
 
       - run: npm publish --access public
+        working-directory: ${{ steps.package.outputs.dir }}

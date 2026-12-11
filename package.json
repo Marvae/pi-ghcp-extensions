@@ -1,37 +1,25 @@
 {
-  "name": "pi-ghcp-search",
-  "version": "0.2.1",
-  "description": "Web and X search for Pi through your GitHub Copilot subscription — no extra API keys.",
+  "name": "pi-ghcp-extensions",
+  "private": true,
+  "description": "Pi extensions that use your GitHub Copilot subscription: web and X search, and keeping image-heavy sessions under Copilot's request limit.",
+  "type": "module",
+  "license": "MIT",
   "keywords": [
     "pi-package",
     "pi-coding-agent",
-    "github-copilot",
-    "web-search",
-    "x-search"
+    "github-copilot"
   ],
-  "license": "MIT",
-  "type": "module",
-  "files": [
-    "index.ts",
-    "README.md",
-    "LICENSE"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Marvae/pi-ghcp-search.git"
+  "scripts": {
+    "test": "node --test packages/*/test/"
   },
-  "homepage": "https://github.com/Marvae/pi-ghcp-search#readme",
-  "bugs": {
-    "url": "https://github.com/Marvae/pi-ghcp-search/issues"
+  "pi": {
+    "extensions": [
+      "./packages/search/index.ts",
+      "./packages/image-limits/index.ts"
+    ]
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
     "typebox": "*"
-  },
-  "pi": {
-    "extensions": [
-      "./index.ts"
-    ],
-    "changelogPath": ""
   }
 }
