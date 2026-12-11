@@ -10,7 +10,7 @@
     "github-copilot"
   ],
   "scripts": {
-    "test": "node --test packages/*/test/"
+    "test": "node --test 'packages/*/test/*.test.ts'"
   },
   "pi": {
     "extensions": [

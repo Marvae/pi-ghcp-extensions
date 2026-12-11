@@ -8,14 +8,18 @@ Copilot rejects any request body over 5 MiB with a bare `413 Request Entity Too 
 
 ## What it does
 
-Only for `github-copilot` models:
+Only for `github-copilot` models.
+
+**With the GitHub CLI logged in (`gh auth login`)**, Gemini's images are uploaded to Copilot's chat attachments, the way VS Code's Copilot Chat does with image upload on, and the request carries only their URLs: twelve screenshots cost about 20 KB instead of 8 MB. Each URL is cached by image hash in `~/.pi/agent/ghcp-image-uploads.json`, so later requests send the same URL and keep the prompt cache. Your images are stored in GitHub's attachment storage; they go to Copilot either way. Pi's own Copilot login cannot upload (its GitHub App token is refused), so the GitHub CLI's token is used. Claude and GPT models keep inline images.
+
+**Otherwise**, or when an upload fails:
 
 - **Nothing changes until a request would pass 5 MiB.** Below the limit every image is sent.
 - **Past it, the oldest images the model has already seen are left out of the request**, not out of the session, until the images that remain fit 2.5 MiB. Each one is replaced by a short note that says the model saw it earlier and which file to read again.
 - **Images the model has not seen yet are never left out.** When they alone are over the limit, for example many large pasted images, Pi shows why instead of failing with a bare 413.
 - **If Copilot still answers 413**, the extension trims earlier for the rest of the session.
 
-Images leave the request in batches, not one per turn, so the requests between two trims keep the same prefix and keep hitting the prompt cache.
+When images are left out, they leave the request in batches, not one per turn, so the requests between two trims keep the same prefix and keep hitting the prompt cache.
 
 ## Install
 

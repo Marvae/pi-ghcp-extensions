@@ -5,7 +5,7 @@
 | Package | What it does |
 | --- | --- |
 | [`pi-ghcp-search`](packages/search) | `web_search` and `x_search` tools through Copilot's hosted search, no extra API keys |
-| [`pi-ghcp-image-limits`](packages/image-limits) | Keeps requests under Copilot's 5 MiB limit, so image-heavy sessions stop failing with 413 |
+| [`pi-ghcp-image-limits`](packages/image-limits) | Keeps requests under Copilot's 5 MiB limit (uploads images when the GitHub CLI is logged in), so image-heavy sessions stop failing with 413 |
 
 ## Install
 
