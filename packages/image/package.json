@@ -1,0 +1,33 @@
+{
+  "name": "pi-ghcp-image",
+  "version": "0.1.0",
+  "description": "Image generation and editing for Pi through your GitHub Copilot subscription (gpt-image-2.5-flare)",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-coding-agent",
+    "github-copilot",
+    "image-generation"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Marvae/pi-ghcp-extensions.git",
+    "directory": "packages/image"
+  },
+  "homepage": "https://github.com/Marvae/pi-ghcp-extensions/tree/main/packages/image#readme",
+  "files": [
+    "index.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  }
+}

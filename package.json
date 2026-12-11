@@ -1,7 +1,7 @@
 {
   "name": "pi-ghcp-extensions",
   "private": true,
-  "description": "Pi extensions that use your GitHub Copilot subscription: web and X search, and keeping image-heavy sessions under Copilot's request limit.",
+  "description": "Pi extensions that use your GitHub Copilot subscription: web and X search, image generation, and keeping image-heavy sessions under Copilot's request limit.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -15,7 +15,8 @@
   "pi": {
     "extensions": [
       "./packages/search/index.ts",
-      "./packages/image-limits/index.ts"
+      "./packages/image-limits/index.ts",
+      "./packages/image/index.ts"
     ]
   },
   "peerDependencies": {

@@ -5,6 +5,7 @@
 | Package | What it does |
 | --- | --- |
 | [`pi-ghcp-search`](packages/search) | `web_search` and `x_search` tools through Copilot's hosted search, no extra API keys |
+| [`pi-ghcp-image`](packages/image) | `generate_image` tool: generate and edit images with Copilot's gpt-image-2.5-flare |
 | [`pi-ghcp-image-limits`](packages/image-limits) | Keeps requests under Copilot's 5 MiB limit (uploads images when the GitHub CLI is logged in), so image-heavy sessions stop failing with 413 |
 
 ## Install
@@ -14,6 +15,7 @@ One package from npm:
 ```bash
 pi install npm:pi-ghcp-search
 pi install npm:pi-ghcp-image-limits
+pi install npm:pi-ghcp-image
 ```
 
 Or everything from this repository:
