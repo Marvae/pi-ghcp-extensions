@@ -32,6 +32,11 @@ export default function (pi: ExtensionAPI) {
 		if (event.reason === "overflow" && tooLarge) return { cancel: true };
 	});
 
+	// An aborted run skips agent_before_settle.
+	pi.on("agent_settled", () => {
+		tooLarge = false;
+	});
+
 	pi.on("agent_before_settle", (event, ctx) => {
 		if (!tooLarge) return;
 		tooLarge = false;

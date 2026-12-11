@@ -10,7 +10,7 @@ Copilot rejects requests over 5 MiB with a bare `413`. Pi sends the whole conver
 
 Only for `github-copilot` models.
 
-- **With the GitHub CLI logged in (`gh auth login`)**, Gemini's images are uploaded as Copilot chat attachments, as VS Code's Copilot Chat does, and requests carry only their URLs: twelve screenshots cost about 20 KB instead of 8 MB. Pi's own Copilot login can't upload (the endpoint refuses its GitHub App token), so the GitHub CLI's token is used. Attachments are readable only by Copilot.
+- **With the GitHub CLI logged in (`gh auth login`, with the account you use Copilot with)**, Gemini's images are uploaded as Copilot chat attachments, as VS Code's Copilot Chat does, and requests carry only their URLs: twelve screenshots cost about 20 KB instead of 8 MB. Pi's own Copilot login can't upload (the endpoint refuses its GitHub App token), so the GitHub CLI's token is used. Attachments are readable only by Copilot.
 - **Otherwise, when Copilot answers 413**, the oldest images the model has already seen are replaced with a note naming the file to read again, until the images left fit 2.5 MiB (VS Code's image budget). Pi retries instead of compacting. The replacement is a `context_edit`, so `/tree` can undo it.
 
 If the images the model hasn't seen yet are over the limit by themselves, Pi says so instead.

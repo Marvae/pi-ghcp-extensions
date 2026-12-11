@@ -85,7 +85,7 @@ async function search(kind: Kind, query: string, ctx: ExtensionContext, signal?:
   const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
   if (!auth.ok || !auth.apiKey) throw new Error(`GitHub Copilot is not logged in: ${auth.ok ? "no token" : auth.error}`);
 
-  const response = await fetch(`${(auth.baseUrl ?? model.baseUrl).replace(/\/+$/, "")}/responses`, {
+  const response = await fetch(`${auth.baseUrl ?? model.baseUrl}/responses`, {
     method: "POST",
     headers: { ...auth.headers, Authorization: `Bearer ${auth.apiKey}`, "Content-Type": "application/json" },
     // `required`: the model must search before it answers, however easy the question looks.

@@ -1,6 +1,6 @@
 {
   "name": "pi-ghcp-search",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Web and X search for Pi through your GitHub Copilot subscription — no extra API keys.",
   "keywords": [
     "pi-package",

@@ -3,7 +3,7 @@
  * Copilot serves OpenAI's Images API at /v1/images/generations and /v1/images/edits.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
 
@@ -34,7 +34,7 @@ async function request(ctx: ExtensionContext, params: Params, signal?: AbortSign
 		for (const [key, value] of Object.entries(options)) form.append(key, value);
 		for (const path of params.images) {
 			const file = resolve(ctx.cwd, path);
-			form.append("image[]", new Blob([readFileSync(file)], { type: MIME[extname(file).toLowerCase()] }), file);
+			form.append("image[]", new Blob([readFileSync(file)], { type: MIME[extname(file).toLowerCase()] }), basename(file));
 		}
 		response = await fetch(`${base}/v1/images/edits`, { method: "POST", headers, body: form, signal });
 	} else {

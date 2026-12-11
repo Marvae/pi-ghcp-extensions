@@ -40,7 +40,7 @@ export class Uploader {
 		const hash = createHash("sha256").update(bytes).digest("hex");
 		let cached = this.urls.get(hash);
 		if (!cached || Date.now() - cached.uploadedAt > URL_LIFETIME_MS) {
-			const response = await fetch(`${UPLOAD_URL}?name=image.${mediaType.slice(6)}&content_type=${mediaType}`, {
+			const response = await fetch(`${UPLOAD_URL}?name=image.${mediaType.split("/")[1]}&content_type=${mediaType}`, {
 				method: "POST",
 				headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/octet-stream" },
 				body: bytes,
