@@ -36,10 +36,9 @@ export default function (pi: ExtensionAPI) {
 	let limits = DEFAULTS;
 	let lastEstimate = 0;
 	let reported = 0;
-	let uploader: Uploader;
+	const uploader = new Uploader();
 
 	pi.on("session_start", () => {
-		uploader = new Uploader();
 		limits = existsSync(CONFIG) ? { ...DEFAULTS, ...JSON.parse(readFileSync(CONFIG, "utf8")) } : DEFAULTS;
 		reported = 0;
 	});
@@ -53,18 +52,11 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("before_provider_request", async (event, ctx) => {
 		if (!takesUploads(ctx) || !uploader.enabled) return;
-		const payload = event.payload as { messages?: { content?: unknown }[] };
+		const payload = event.payload as { messages: { content: unknown }[] };
 		if (!(await uploader.rewrite(payload))) {
 			ctx.ui.notify("Uploading an image to GitHub Copilot failed; sending images inline from now on.", "warning");
 		}
 		return payload;
-	});
-
-	pi.on("message_end", (event, ctx) => {
-		const message = event.message as { role: string; errorMessage?: string };
-		if (message.role !== "assistant" || !/vision_attachment_not_accessible|failed to inline attachments/.test(message.errorMessage ?? "")) return;
-		uploader.reset();
-		ctx.ui.notify("GitHub Copilot could not read an uploaded image; images go inline from now on. Send your message again.", "warning");
 	});
 
 	pi.on("context", (event, ctx) => {

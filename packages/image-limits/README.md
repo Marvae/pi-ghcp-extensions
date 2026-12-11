@@ -10,7 +10,7 @@ Copilot rejects any request body over 5 MiB with a bare `413 Request Entity Too 
 
 Only for `github-copilot` models.
 
-**With the GitHub CLI logged in (`gh auth login`)**, Gemini's images are uploaded to Copilot's chat attachments, the way VS Code's Copilot Chat does with image upload on, and the request carries only their URLs: twelve screenshots cost about 20 KB instead of 8 MB. Each URL is cached by image hash in `~/.pi/agent/ghcp-image-uploads.json`, so later requests send the same URL and keep the prompt cache. Your images are stored in GitHub's attachment storage; they go to Copilot either way. Pi's own Copilot login cannot upload (its GitHub App token is refused), so the GitHub CLI's token is used. Claude and GPT models keep inline images.
+**With the GitHub CLI logged in (`gh auth login`)**, Gemini's images are uploaded to Copilot's chat attachments, the way VS Code's Copilot Chat does with image upload on, and the request carries only their URLs: twelve screenshots cost about 20 KB instead of 8 MB. Each image is uploaded once and its URL reused by content hash, so later requests repeat it and keep the prompt cache; GitHub keeps attachments for about 24 hours, so a URL is reused for 12. The attachments are only readable by Copilot, not at their URL; they go to Copilot either way. Pi's own Copilot login cannot upload (its GitHub App token is refused), so the GitHub CLI's token is used. Claude and GPT models keep inline images.
 
 **Otherwise**, or when an upload fails:
 

@@ -1,6 +1,6 @@
 {
   "name": "pi-ghcp-image-limits",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Keeps GitHub Copilot requests in Pi under Copilot's 5 MiB request limit, so image-heavy sessions stop failing with 413",
   "type": "module",
   "keywords": [
