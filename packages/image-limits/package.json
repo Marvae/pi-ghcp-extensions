@@ -1,7 +1,7 @@
 {
   "name": "pi-ghcp-image-limits",
-  "version": "0.2.1",
-  "description": "Keeps GitHub Copilot requests in Pi under Copilot's 5 MiB request limit, so image-heavy sessions stop failing with 413",
+  "version": "0.3.0",
+  "description": "Keeps GitHub Copilot sessions with many images going past Copilot's 5 MiB request limit, instead of failing with 413",
   "type": "module",
   "keywords": [
     "pi-package",
@@ -19,14 +19,10 @@
   "homepage": "https://github.com/Marvae/pi-ghcp-extensions/tree/main/packages/image-limits",
   "files": [
     "index.ts",
-    "limits.ts",
     "upload.ts",
     "README.md",
     "LICENSE"
   ],
-  "scripts": {
-    "test": "node --test 'test/*.test.ts'"
-  },
   "pi": {
     "extensions": [
       "./index.ts"

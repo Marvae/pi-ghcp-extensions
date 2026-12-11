@@ -26,10 +26,3 @@ pi install git:github.com/Marvae/pi-ghcp-extensions
 
 To load only some of them from the repository, filter `extensions` in the package entry in `~/.pi/agent/settings.json`, for example `"extensions": ["packages/search/index.ts"]`.
 
-## Development
-
-```bash
-npm test
-```
-
-Each package is plain TypeScript that Pi loads directly; there is no build step.

@@ -9,9 +9,6 @@
     "pi-coding-agent",
     "github-copilot"
   ],
-  "scripts": {
-    "test": "node --test 'packages/*/test/*.test.ts'"
-  },
   "pi": {
     "extensions": [
       "./packages/search/index.ts",
